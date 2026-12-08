@@ -1,0 +1,17 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test
+      - name: Strict concurrency build
+        run: swift build -Xswiftc -strict-concurrency=complete
+      - name: Format lint
+        run: xcrun swift format lint --recursive --configuration .swift-format Sources Tests
