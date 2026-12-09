@@ -14,7 +14,7 @@ Zero-dependency Swift package for reading and writing XLSX and CSV on Apple plat
 ## Installation
 
 ```swift
-.package(url: "https://github.com/<owner>/SheetSwift.git", from: "1.0.0")
+.package(url: "https://github.com/conlabx1/SheetSwift.git", from: "1.0.0")
 ```
 
 ## CSV

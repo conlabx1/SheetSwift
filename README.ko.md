@@ -15,7 +15,7 @@ SheetSwift는 시스템에 들어 있는 `zlib`, `libxml2`, CoreFoundation만 �
 ## 설치
 
 ```swift
-.package(url: "https://github.com/<owner>/SheetSwift.git", from: "1.0.0")
+.package(url: "https://github.com/conlabx1/SheetSwift.git", from: "1.0.0")
 ```
 
 ## CSV 사용법
