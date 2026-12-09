@@ -1,5 +1,7 @@
 # SheetSwift
 
+[![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fconlabx1%2FSheetSwift%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/conlabx1/SheetSwift) [![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fconlabx1%2FSheetSwift%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/conlabx1/SheetSwift)
+
 애플 플랫폼에서 XLSX와 CSV를 읽고 쓰는 Swift 패키지입니다. 외부 의존성이 없고 MPL-2.0으로 배포합니다.
 
 ## 개요

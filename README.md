@@ -1,5 +1,7 @@
 # SheetSwift
 
+[![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fconlabx1%2FSheetSwift%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/conlabx1/SheetSwift) [![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fconlabx1%2FSheetSwift%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/conlabx1/SheetSwift)
+
 Zero-dependency Swift package for reading and writing XLSX and CSV on Apple platforms, licensed under MPL-2.0.
 
 ## Features
