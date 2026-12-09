@@ -4,6 +4,13 @@
 
 Zero-dependency Swift package for reading and writing XLSX and CSV on Apple platforms, licensed under MPL-2.0.
 
+| | SheetSwift | [CoreXLSX](https://github.com/CoreOffice/CoreXLSX) |
+|---|---|---|
+| XLSX | Read & write (streaming supported) | Read-only |
+| CSV / CP949 | Read & write (UTF-8, CP949) | Not included |
+| Third-party dependencies | None (`zlib`, `libxml2`, CoreFoundation) | `ZIPFoundation`, `XMLCoder` |
+| Platforms | macOS 13+, iOS 16+ | Apple platforms, Linux |
+
 ## Features
 
 - macOS 13+ / iOS 16+

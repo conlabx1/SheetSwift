@@ -4,6 +4,13 @@
 
 애플 플랫폼에서 XLSX와 CSV를 읽고 쓰는 Swift 패키지입니다. 외부 의존성이 없고 MPL-2.0으로 배포합니다.
 
+| | SheetSwift | [CoreXLSX](https://github.com/CoreOffice/CoreXLSX) |
+|---|---|---|
+| XLSX | 읽기·쓰기 (스트리밍 지원) | 읽기 전용 |
+| CSV / CP949 | 읽기·쓰기 (UTF-8, CP949) | 미지원 |
+| 서드파티 의존성 | 없음 (`zlib`, `libxml2`, CoreFoundation) | `ZIPFoundation`, `XMLCoder` |
+| 지원 플랫폼 | macOS 13+, iOS 16+ | Apple 플랫폼, Linux |
+
 ## 개요
 
 SheetSwift는 시스템에 들어 있는 `zlib`, `libxml2`, CoreFoundation만 사용합니다. 대용량 파일은 행 단위 스트리밍으로 읽고 쓸 수 있고, 신뢰할 수 없는 파일을 열 때를 대비해 보안 상한(`SheetLimits`)을 둡니다.
