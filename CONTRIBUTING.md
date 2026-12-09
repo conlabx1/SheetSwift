@@ -20,6 +20,7 @@ xcrun swift format lint --recursive --configuration .swift-format Sources Tests
 - No leaks: close file handles and free C buffers on every path, including errors.
 - Public value types, errors, options, and `XLSXWorkbook` must stay `Sendable`.
 - Parsing code must respect `SheetLimits`. Never trust sizes or offsets read from the input.
+- Include the MPL-2.0 Exhibit A license header at the top of every new Swift file.
 
 ## Copyright and contributor license
 
