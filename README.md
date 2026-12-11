@@ -9,11 +9,11 @@ Zero-dependency Swift package for reading and writing XLSX and CSV on Apple plat
 | XLSX | Read & write (streaming supported) | Read-only |
 | CSV / CP949 | Read & write (UTF-8, CP949) | Not included |
 | Third-party dependencies | None (`zlib`, `libxml2`, CoreFoundation) | `ZIPFoundation`, `XMLCoder` |
-| Platforms | macOS 13+, iOS 16+ | Apple platforms, Linux |
+| Platforms | macOS 13+, iOS 16+, watchOS 9+ | Apple platforms, Linux |
 
 ## Features
 
-- macOS 13+ / iOS 16+
+- macOS 13+ / iOS 16+ / watchOS 9+
 - Swift 5.10 and Swift 6 strict concurrency (value types, errors, options, and `XLSXWorkbook` are `Sendable`; sequential stream writers are non-`Sendable`)
 - Uses only system `zlib`, `libxml2` and CoreFoundation. No third-party packages.
 - CSV: UTF-8 (with or without BOM), CP949 (strict or lossy), delimiter detection, streaming rows, formula escaping
@@ -23,7 +23,7 @@ Zero-dependency Swift package for reading and writing XLSX and CSV on Apple plat
 ## Installation
 
 ```swift
-.package(url: "https://github.com/conlabx1/SheetSwift.git", from: "1.1.0")
+.package(url: "https://github.com/conlabx1/SheetSwift.git", from: "1.1.1")
 ```
 
 ## CSV

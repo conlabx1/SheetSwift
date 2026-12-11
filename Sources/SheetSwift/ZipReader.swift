@@ -54,9 +54,9 @@ internal enum ZipReader {
 
     static func readEntries(in data: Data, limits: SheetLimits) throws -> [ZipEntry] {
         let eocd = try findEOCD(in: data)
-        var entryCount = Int(try readU16(data, eocd + 10))
-        var cdSize = Int(try readU32(data, eocd + 12))
-        var cdOffset = Int(try readU32(data, eocd + 16))
+        var rawEntryCount = UInt64(try readU16(data, eocd + 10))
+        var rawCDSize = UInt64(try readU32(data, eocd + 12))
+        var rawCDOffset = UInt64(try readU32(data, eocd + 16))
         var headerBound = eocd
 
         if eocd >= 20, try readU32(data, eocd - 20) == zip64LocatorSignature {
@@ -66,12 +66,15 @@ internal enum ZipReader {
             else {
                 throw SheetError.invalidArchive("Invalid Zip64 end of central directory")
             }
-            entryCount = try toInt(readU64(data, zip64Offset + 32))
-            cdSize = try toInt(readU64(data, zip64Offset + 40))
-            cdOffset = try toInt(readU64(data, zip64Offset + 48))
+            rawEntryCount = try readU64(data, zip64Offset + 32)
+            rawCDSize = try readU64(data, zip64Offset + 40)
+            rawCDOffset = try readU64(data, zip64Offset + 48)
             headerBound = zip64Offset
         }
 
+        let entryCount = try toInt(rawEntryCount)
+        let cdSize = try toInt(rawCDSize)
+        let cdOffset = try toInt(rawCDOffset)
         guard entryCount <= limits.maxArchiveEntries else {
             throw SheetError.resourceLimitExceeded("Archive has \(entryCount) entries")
         }

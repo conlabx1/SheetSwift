@@ -18,5 +18,7 @@ jobs:
         run: swift test --sanitize=thread
       - name: Strict concurrency build
         run: swift build -Xswiftc -strict-concurrency=complete
+      - name: watchOS build
+        run: xcodebuild build -scheme SheetSwift -destination 'generic/platform=watchOS' -skipPackagePluginValidation
       - name: Format lint
         run: xcrun swift format lint --recursive --configuration .swift-format Sources Tests

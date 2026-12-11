@@ -119,8 +119,8 @@ public struct SheetLimits: Equatable, Sendable {
     public static let largeFile = SheetLimits(
         maxArchiveEntries: 16_384,
         maxEntryUncompressedBytes: 256 * 1024 * 1024,
-        maxStreamedSheetBytes: 2 * 1024 * 1024 * 1024,
-        maxTotalUncompressedBytes: 2 * 1024 * 1024 * 1024,
+        maxStreamedSheetBytes: Int(clamping: Int64(2) * 1024 * 1024 * 1024),
+        maxTotalUncompressedBytes: Int(clamping: Int64(2) * 1024 * 1024 * 1024),
         maxCompressionRatio: 150.0,
         compressionRatioFloorBytes: 1_048_576,
         maxXMLDepth: 64,
