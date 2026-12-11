@@ -28,9 +28,13 @@ public final class XLSXWorkbook: @unchecked Sendable {
         var totalBytes = 0
     }
 
+    private enum DateFormat {
+        case calendar, dateOrTime
+    }
+
     private struct SheetContext {
         let strings: [String]
-        let dateStyles: Set<Int>
+        let dateStyles: [Int: DateFormat]
         let epoch: XLSXDateEpoch
         let dataOnly: Bool
     }
@@ -40,7 +44,6 @@ public final class XLSXWorkbook: @unchecked Sendable {
     private static let maxFormulaLength = 8_192
     private static let maxSharedFormulas = 16_384
     private static let maxTotalFormulaBytes = 16 * 1024 * 1024
-    private static let builtInDateFormats = Set(14...22).union(27...36).union(45...47).union(50...58)
 
     private let data: Data
     private let entries: [String: ZipEntry]
@@ -49,7 +52,7 @@ public final class XLSXWorkbook: @unchecked Sendable {
     // Mutable caches below are only touched while holding cacheLock; this backs @unchecked Sendable.
     private let cacheLock = NSLock()
     private var cachedStrings: [String]?
-    private var cachedDateStyles: Set<Int>?
+    private var cachedDateStyles: [Int: DateFormat]?
 
     /// Opens the workbook at `url`.
     public convenience init(url: URL, limits: SheetLimits = .default) throws {
@@ -76,9 +79,10 @@ public final class XLSXWorkbook: @unchecked Sendable {
                 maxUncompressedBytes: limits.maxEntryUncompressedBytes, budget: budget)
         }
         let workbook = try XLSXWorkbook.parseWorkbook(extract(workbookEntry), maxDepth: limits.maxXMLDepth)
-        let relationships = try entries["xl/_rels/workbook.xml.rels"].map {
-            try XLSXWorkbook.worksheetRelationships(extract($0), maxDepth: limits.maxXMLDepth)
-        } ?? [:]
+        let relationships =
+            try entries["xl/_rels/workbook.xml.rels"].map {
+                try XLSXWorkbook.worksheetRelationships(extract($0), maxDepth: limits.maxXMLDepth)
+            } ?? [:]
 
         var names: [String] = []
         var targets: [String: String] = [:]
@@ -102,7 +106,9 @@ public final class XLSXWorkbook: @unchecked Sendable {
     /// Returns `nil` when the worksheet declares no dimension.
     public func dimension(of sheetName: String) throws -> (columns: Int, rows: Int)? {
         guard let path = sheetTargets[sheetName] else { throw SheetError.sheetNotFound(sheetName) }
-        guard let reader = try openPart(path, maxBytes: limits.maxStreamedSheetBytes, budget: ZipBudget(remaining: metadataBudget.remaining)),
+        guard
+            let reader = try openPart(
+                path, maxBytes: limits.maxStreamedSheetBytes, budget: ZipBudget(remaining: metadataBudget.remaining)),
             try reader.next(["dimension", "sheetData"]) == "dimension",
             let ref = reader["ref"]
         else { return nil }
@@ -129,7 +135,7 @@ public final class XLSXWorkbook: @unchecked Sendable {
         let rowLimit = options.rowLimit ?? .max
         guard rowLimit > 0 else { return }
         let context = try SheetContext(
-            strings: sharedStrings(), dateStyles: dateStyleIndices(), epoch: dateEpoch, dataOnly: options.dataOnly)
+            strings: sharedStrings(), dateStyles: dateStyles(), epoch: dateEpoch, dataOnly: options.dataOnly)
         guard let reader = try openSheetData(path) else { return }
 
         let sheetData = reader.scope
@@ -173,7 +179,9 @@ public final class XLSXWorkbook: @unchecked Sendable {
 
     private func openSheetData(_ path: String) throws -> XMLStreamReader? {
         let budget = ZipBudget(remaining: metadataBudget.remaining)
-        guard let reader = try openPart(path, maxBytes: limits.maxStreamedSheetBytes, budget: budget) else { return nil }
+        guard let reader = try openPart(path, maxBytes: limits.maxStreamedSheetBytes, budget: budget) else {
+            return nil
+        }
         var name = try reader.next(["dimension", "sheetData"])
         if name == "dimension" {
             _ = try reader["ref"].map(Self.dimensionEnd)
@@ -201,14 +209,14 @@ public final class XLSXWorkbook: @unchecked Sendable {
         }
     }
 
-    private func dateStyleIndices() throws -> Set<Int> {
+    private func dateStyles() throws -> [Int: DateFormat] {
         try cacheLock.withLock {
             if let cachedDateStyles { return cachedDateStyles }
-            var styles = Set<Int>()
+            var styles: [Int: DateFormat] = [:]
             if let reader = try openPart(
                 "xl/styles.xml", maxBytes: limits.maxEntryUncompressedBytes, budget: metadataBudget)
             {
-                styles = try Self.dateXfIndices(reader)
+                styles = try Self.parseDateStyles(reader)
             }
             cachedDateStyles = styles
             return styles
@@ -265,7 +273,7 @@ public final class XLSXWorkbook: @unchecked Sendable {
         case "b": return .bool(raw == "1" || raw == "true")
         case "d": return Self.isoDate(raw)
         case "str", "e": return .string(raw)
-        default: return Self.number(raw, isDate: context.dateStyles.contains(style), epoch: context.epoch)
+        default: return Self.number(raw, format: context.dateStyles[style], epoch: context.epoch)
         }
     }
 
@@ -302,8 +310,10 @@ public final class XLSXWorkbook: @unchecked Sendable {
         return formula
     }
 
-    private static func number(_ raw: String, isDate: Bool, epoch: XLSXDateEpoch) -> CellValue {
-        if isDate, let serial = Double(raw), serial.isFinite { return CellValue.fromExcelSerial(serial, epoch: epoch) }
+    private static func number(_ raw: String, format: DateFormat?, epoch: XLSXDateEpoch) -> CellValue {
+        if let format, let serial = Double(raw), serial.isFinite {
+            return CellValue.fromExcelSerial(serial, epoch: epoch, hasCalendarDate: format == .calendar)
+        }
         if let value = Int(raw) { return .int(value) }
         if let value = Double(raw) { return .double(value) }
         return .string(raw)
@@ -352,7 +362,7 @@ public final class XLSXWorkbook: @unchecked Sendable {
         return ((target.hasPrefix("/") ? [] : ["xl"]) + parts).joined(separator: "/")
     }
 
-    private static func dateXfIndices(_ reader: XMLStreamReader) throws -> Set<Int> {
+    private static func parseDateStyles(_ reader: XMLStreamReader) throws -> [Int: DateFormat] {
         var formats: [Int: String] = [:]
         while let name = try reader.next(["numFmt", "cellXfs"]) {
             guard name == "cellXfs" else {
@@ -362,22 +372,35 @@ public final class XLSXWorkbook: @unchecked Sendable {
                 continue
             }
             let xfs = reader.scope
-            var styles = Set<Int>()
+            var styles: [Int: DateFormat] = [:]
             var index = 0
             while try reader.next(["xf"], in: xfs) != nil {
                 let id = reader["numFmtId"].flatMap { Int($0) } ?? 0
-                if formats[id].map(isDateFormat) ?? builtInDateFormats.contains(id) { styles.insert(index) }
+                if let code = formats[id] {
+                    styles[index] = dateFormat(code)
+                } else {
+                    styles[index] = builtInDateFormat(id)
+                }
                 index += 1
             }
             return styles
         }
-        return []
+        return [:]
     }
 
-    static func isDateFormat(_ code: String) -> Bool {
+    private static func builtInDateFormat(_ id: Int) -> DateFormat? {
+        switch id {
+        case 14...17, 22, 27...31, 36, 50...51, 54, 57...58: .calendar
+        case 18...21, 32...35, 45...47, 52...53, 55...56: .dateOrTime
+        default: nil
+        }
+    }
+
+    private static func dateFormat(_ code: String) -> DateFormat? {
         var quoted = false
         var bracketed = false
         var skipNext = false
+        var format: DateFormat?
         for char in code.lowercased() {
             if skipNext {
                 skipNext = false
@@ -391,11 +414,13 @@ public final class XLSXWorkbook: @unchecked Sendable {
                 bracketed = true
             } else if char == "\\" || char == "_" || char == "*" {
                 skipNext = true
-            } else if "dmhys".contains(char) {
-                return true
+            } else if char == "y" || char == "d" {
+                return .calendar
+            } else if "mhs".contains(char) {
+                format = .dateOrTime
             }
         }
-        return false
+        return format
     }
 
     static func decodeEscapes(_ text: String) -> String {

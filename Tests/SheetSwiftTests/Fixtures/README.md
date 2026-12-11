@@ -1,26 +1,17 @@
 # External XLSX interoperability fixtures
 
-These workbooks were written by third-party XLSX libraries, not by SheetSwift's `XLSXWriter`.
-`ExternalXLSXFixtureTests.swift` checks both their raw archive parts and the values `XLSXWorkbook` decodes from them.
-
-## Regenerating
-
-Run from the repository root:
-
-```sh
-uv run --with xlsxwriter python3 Scripts/generate_xlsxwriter_fixtures.py
-/opt/homebrew/bin/python3 Scripts/generate_openpyxl_fixtures.py
-```
-
-Each script prints the Python and library versions it used. Copy them into the table below when you regenerate.
+The five binary `.xlsx` files are frozen third-party reference snapshots kept for interoperability testing.
+`ExternalXLSXFixtureTests.swift` checks their archive parts and the cell values decoded by `XLSXWorkbook`.
+All repository code is pure Swift. Synthetic OOXML fixtures are built in memory by `WorkbookFixture.swift`
+and tested in `ExternalXLSXFixtureTests.swift`.
 
 ## Tool versions at generation time
 
 | Tool | Version |
 | --- | --- |
-| Python used with `openpyxl` (`/opt/homebrew/bin/python3`) | 3.14.11 |
+| Python used with `openpyxl` | 3.14.11 |
 | `openpyxl` | 3.1.5 |
-| Python used with `xlsxwriter` (`uv run`) | 3.13.15 |
+| Python used with `xlsxwriter` | 3.13.15 |
 | `xlsxwriter` | 3.3.5 |
 | `uv` | 0.13.13 |
 
@@ -36,12 +27,12 @@ Each script prints the Python and library versions it used. Copy them into the t
 
 ### The single transformation in `openpyxl_omitted_ref.xlsx`
 
-ECMA-376 Part 1, section 18.3.1.4 makes the `r` attribute of `<c>` optional, and `<row>` also allows it to be omitted.
-Some exporters, such as Google Sheets and Apache POI, write worksheets without these references.
-`openpyxl` always writes them, so `Scripts/generate_openpyxl_fixtures.py` rewrites the saved file once:
-it parses `xl/worksheets/sheet1.xml` with Python's `xml.etree.ElementTree`, removes the `r` attribute from every
-`<row>` and `<c>` element, and writes the archive back with Python's `zipfile`, leaving the content of every other part unchanged.
-The sheet is dense (no skipped rows or columns), so the sequential placement a reader must apply gives the same grid.
+When this snapshot was created, a one-time rewrite removed the `r` attribute from every `<row>` and `<c>`
+in `xl/worksheets/sheet1.xml` and copied the contents of every other part verbatim. The sheet has no gaps,
+so reading rows and cells in document order reproduces the original grid.
+
+`Tests/SheetSwiftTests/WorkbookFixture.swift` provides pure Swift helpers for stripping these attributes and
+building synthetic OOXML workbooks. `Tests/SheetSwiftTests/ExternalXLSXFixtureTests.swift` tests both paths.
 
 ## OOXML features verified
 
