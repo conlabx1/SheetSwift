@@ -30,6 +30,17 @@ final class AtomicFileAndErrorTests: XCTestCase {
         }
     }
 
+    func testLargeFileLimitsMatchClampedTwoGiB() {
+        let expected = Int(clamping: Int64(2) * 1024 * 1024 * 1024)
+        XCTAssertEqual(SheetLimits.largeFile.maxStreamedSheetBytes, expected)
+        XCTAssertEqual(SheetLimits.largeFile.maxTotalUncompressedBytes, expected)
+    }
+
+    func testFormatDoubleLargeWholeNumber() {
+        XCTAssertEqual(CellValue.double(3_000_000_000).stringValue, "3000000000")
+        XCTAssertEqual(CellValue.double(-3_000_000_000).stringValue, "-3000000000")
+    }
+
     func testMissingInput() throws {
         let url = try makeTempDir().appendingPathComponent("missing")
         assertFileIOFailed(try CSV.read(from: url))

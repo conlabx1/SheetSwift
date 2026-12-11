@@ -9,7 +9,7 @@
 | XLSX | 읽기·쓰기 (스트리밍 지원) | 읽기 전용 |
 | CSV / CP949 | 읽기·쓰기 (UTF-8, CP949) | 미지원 |
 | 서드파티 의존성 | 없음 (`zlib`, `libxml2`, CoreFoundation) | `ZIPFoundation`, `XMLCoder` |
-| 지원 플랫폼 | macOS 13+, iOS 16+ | Apple 플랫폼, Linux |
+| 지원 플랫폼 | macOS 13+, iOS 16+, watchOS 9+ | Apple 플랫폼, Linux |
 
 ## 개요
 
@@ -17,14 +17,14 @@ SheetSwift는 시스템에 들어 있는 `zlib`, `libxml2`, CoreFoundation만 �
 
 ## 지원 환경
 
-- macOS 13 이상, iOS 16 이상
+- macOS 13 이상, iOS 16 이상, watchOS 9 이상
 - Swift 5.10 이상 (Swift 6 엄격한 동시성 검사 통과, 값 타입·오류·옵션·`XLSXWorkbook`은 `Sendable`이며 순차 스트림 라이터는 단일 스레드 전용)
 - 외부 패키지 0개
 
 ## 설치
 
 ```swift
-.package(url: "https://github.com/conlabx1/SheetSwift.git", from: "1.1.0")
+.package(url: "https://github.com/conlabx1/SheetSwift.git", from: "1.1.1")
 ```
 
 ## CSV 사용법

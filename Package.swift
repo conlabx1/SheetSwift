@@ -12,7 +12,7 @@ import PackageDescription
 
 let package = Package(
     name: "SheetSwift",
-    platforms: [.macOS(.v13), .iOS(.v16)],
+    platforms: [.macOS(.v13), .iOS(.v16), .watchOS(.v9)],
     products: [
         .library(name: "SheetSwift", targets: ["SheetSwift"])
     ],

@@ -44,7 +44,8 @@ public enum CellValue: Equatable, Hashable, Sendable {
         case .int(let value): String(value)
         case .double(let value): Self.formatDouble(value)
         case .bool(let value): value ? "true" : "false"
-        case .date(let value): Self.formatISO8601(value).replacingOccurrences(of: "T", with: " ").replacingOccurrences(of: "Z", with: "")
+        case .date(let value):
+            Self.formatISO8601(value).replacingOccurrences(of: "T", with: " ").replacingOccurrences(of: "Z", with: "")
         case .time(let value): Self.formatTime(value)
         }
     }
@@ -99,7 +100,8 @@ extension CellValue {
 
     static func parseISO8601(_ string: String) -> Date? {
         let trimmed = string.trimmingCharacters(in: .whitespaces)
-        let hasOffset = trimmed.hasSuffix("Z") || trimmed.dropFirst(10).contains("+") || trimmed.dropFirst(10).contains("-")
+        let hasOffset =
+            trimmed.hasSuffix("Z") || trimmed.dropFirst(10).contains("+") || trimmed.dropFirst(10).contains("-")
         let normalized = hasOffset ? trimmed : trimmed + "Z"
         return isoLock.withLock { isoFormatter.date(from: normalized) ?? fractionalISOFormatter.date(from: normalized) }
     }
@@ -109,7 +111,7 @@ extension CellValue {
     }
 
     private static func formatDouble(_ value: Double) -> String {
-        value.isFinite && value == value.rounded() && abs(value) < 1e15 ? String(Int(value)) : String(value)
+        value.isFinite && value == value.rounded() && abs(value) < 1e15 ? String(Int64(value)) : String(value)
     }
 
     private static func formatTime(_ seconds: TimeInterval) -> String {
