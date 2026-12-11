@@ -24,10 +24,12 @@ SheetSwift는 시스템에 들어 있는 `zlib`, `libxml2`, CoreFoundation만 �
 ## 설치
 
 ```swift
-.package(url: "https://github.com/conlabx1/SheetSwift.git", from: "1.0.0")
+.package(url: "https://github.com/conlabx1/SheetSwift.git", from: "1.1.0")
 ```
 
 ## CSV 사용법
+
+기존 버전과의 호환성을 유지하고 CSV를 다시 읽을 때 원래 필드 값을 보존하기 위해 `formulaEscaping`의 기본값은 `.none`입니다. 신뢰할 수 없는 데이터를 스프레드시트 앱으로 내보낼 때는 `.owasp` 또는 `.owaspAllowNumbers`를 사용하세요. `.owaspAllowNumbers`는 `-42.5`처럼 부호가 있는 십진수를 그대로 둡니다.
 
 ```swift
 import SheetSwift
@@ -46,7 +48,6 @@ try CSV.forEachRow(in: url) { row in
     return true
 }
 
-// 수식 인젝션 방지(선택 사항): `.owaspAllowNumbers`는 `-42.5` 같은 숫자를 그대로 둡니다.
 try CSV.write(rows, to: safeURL, options: CSVWriteOptions(formulaEscaping: .owaspAllowNumbers))
 ```
 
@@ -111,7 +112,8 @@ try stream.finish()
 - Zip64 범위를 검사하고, 겹치는 로컬 항목과 중복 경로를 거부합니다.
 - ZIP 항목 이름과 `_rels` 대상 경로에 들어 있는 경로 탈출(`../`)을 거부합니다.
 - XML의 DTD와 외부 엔티티를 거부하고(XXE 차단), 중첩 깊이에 상한을 둡니다.
-- CSV를 쓸 때 `CSVFormulaEscaping`으로 수식 인젝션을 막을 수 있습니다.
+
+CSV 내보내기는 기존 버전과의 호환성을 위해 `formulaEscaping`의 기본값을 `.none`으로 유지합니다. 신뢰할 수 없는 데이터를 스프레드시트 앱으로 내보낼 때는 수식 인젝션 위험을 줄이도록 `.owasp` 또는 `.owaspAllowNumbers`를 지정하세요.
 
 자세한 위협 모델은 [SECURITY.md](SECURITY.md)에 적었습니다.
 

@@ -6,6 +6,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+import Darwin
 import Foundation
 
 internal final class AtomicTempFile {
@@ -31,15 +32,23 @@ internal final class AtomicTempFile {
         if hasExisting {
             targetMode = existing.st_mode & 0o777
         }
-        let fd = url.withUnsafeFileSystemRepresentation { path -> Int32 in
-            guard let path else { return -1 }
-            return open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, targetMode)
-        }
-        guard fd >= 0 else {
-            throw SheetError.fileIOFailed("Cannot create temp file \(url.path): \(String(cString: strerror(errno)))")
-        }
-        if hasExisting {
-            _ = fchmod(fd, targetMode)
+        let fd = try url.withUnsafeFileSystemRepresentation { path -> Int32 in
+            guard let path else { throw SheetError.fileIOFailed("Invalid temp file path") }
+            let fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, targetMode)
+            guard fd >= 0 else {
+                let code = errno
+                throw SheetError.fileIOFailed("Cannot create temp file \(url.path): \(String(cString: strerror(code)))")
+            }
+            if hasExisting {
+                guard fchmod(fd, targetMode) == 0 else {
+                    let code = errno
+                    Darwin.close(fd)
+                    unlink(path)
+                    throw SheetError.fileIOFailed(
+                        "Cannot set temp file permissions: \(String(cString: strerror(code)))")
+                }
+            }
+            return fd
         }
         tempURL = url
         handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
@@ -49,38 +58,72 @@ internal final class AtomicTempFile {
         discard()
     }
 
-    private func openHandle() throws -> FileHandle {
-        guard let handle else { throw SheetError.fileIOFailed("Temp file already closed: \(tempURL.path)") }
-        return handle
+    private func withHandle<T>(_ operation: String, _ body: (FileHandle) throws -> T) throws -> T {
+        guard let handle else {
+            throw SheetError.fileIOFailed("Cannot \(operation) temp file \(tempURL.path): already closed")
+        }
+        do {
+            return try body(handle)
+        } catch let error as SheetError {
+            throw error
+        } catch {
+            throw SheetError.fileIOFailed(
+                "Cannot \(operation) temp file \(tempURL.path): \(error.localizedDescription)")
+        }
     }
 
     func write(_ data: Data) throws {
-        try openHandle().write(contentsOf: data)
+        try withHandle("write to") { try $0.write(contentsOf: data) }
     }
 
     func seek(toOffset offset: UInt64) throws {
-        try openHandle().seek(toOffset: offset)
+        try withHandle("seek in") { try $0.seek(toOffset: offset) }
     }
 
     func currentOffset() throws -> UInt64 {
-        try openHandle().offset()
+        try withHandle("read offset of") { try $0.offset() }
     }
 
     func commit() throws {
-        let handle = try openHandle()
-        try handle.synchronize()
-        try handle.close()
+        try withHandle("synchronize") { try $0.synchronize() }
+        do {
+            try withHandle("close") { try $0.close() }
+        } catch {
+            self.handle = nil
+            throw error
+        }
         self.handle = nil
-        let result = tempURL.withUnsafeFileSystemRepresentation { src in
-            destination.withUnsafeFileSystemRepresentation { dst in
-                guard let src, let dst else { return Int32(-1) }
-                return rename(src, dst)
+        try tempURL.withUnsafeFileSystemRepresentation { src in
+            guard let src else { throw SheetError.fileIOFailed("Invalid temp file path: \(tempURL.path)") }
+            try destination.withUnsafeFileSystemRepresentation { dst in
+                guard let dst else { throw SheetError.fileIOFailed("Invalid destination path: \(destination.path)") }
+                if rename(src, dst) != 0 {
+                    let code = errno
+                    throw SheetError.fileIOFailed(
+                        "Cannot move temp file to \(destination.path): \(String(cString: strerror(code)))")
+                }
             }
         }
-        guard result == 0 else {
-            throw SheetError.fileIOFailed("Cannot move temp file to \(destination.path): \(String(cString: strerror(errno)))")
-        }
         finished = true
+        // The rename is visible. Persist its directory entry where directory sync is supported.
+        try syncParentDirectory()
+    }
+
+    private func syncParentDirectory() throws {
+        try destination.deletingLastPathComponent().withUnsafeFileSystemRepresentation { path in
+            guard let path else { throw SheetError.fileIOFailed("Invalid parent directory path") }
+            let fd = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+            guard fd >= 0 else {
+                let code = errno
+                if [EINVAL, ENOTSUP, EROFS, EACCES, EPERM].contains(code) { return }
+                throw SheetError.fileIOFailed("Cannot open parent directory: \(String(cString: strerror(code)))")
+            }
+            let syncError = fsync(fd) == 0 ? 0 : errno
+            _ = Darwin.close(fd)
+            if syncError != 0 && ![EINVAL, ENOTSUP, EROFS].contains(syncError) {
+                throw SheetError.fileIOFailed("Cannot sync parent directory: \(String(cString: strerror(syncError)))")
+            }
+        }
     }
 
     func discard() {
