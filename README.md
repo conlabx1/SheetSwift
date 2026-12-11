@@ -23,10 +23,12 @@ Zero-dependency Swift package for reading and writing XLSX and CSV on Apple plat
 ## Installation
 
 ```swift
-.package(url: "https://github.com/conlabx1/SheetSwift.git", from: "1.0.0")
+.package(url: "https://github.com/conlabx1/SheetSwift.git", from: "1.1.0")
 ```
 
 ## CSV
+
+`formulaEscaping` defaults to `.none` for backwards compatibility and exact round trips. When exporting untrusted data to a spreadsheet application, use `.owasp` or `.owaspAllowNumbers`. The latter preserves signed decimals such as `-42.5`.
 
 ```swift
 import SheetSwift
@@ -45,7 +47,6 @@ try CSV.forEachRow(in: url) { row in
     return true
 }
 
-// Formula injection protection (opt-in; `.owaspAllowNumbers` keeps `-42.5` intact)
 try CSV.write(rows, to: safeURL, options: CSVWriteOptions(formulaEscaping: .owaspAllowNumbers))
 ```
 
@@ -110,7 +111,8 @@ Protections applied when reading:
 - Zip64 bounds, overlapping local entries and duplicate paths are rejected
 - Path traversal in ZIP entry names and `_rels` targets is rejected
 - XML: DTDs and external entities are refused (no XXE), nesting depth is capped
-- CSV export: optional formula escaping via `CSVFormulaEscaping`
+
+CSV export keeps `formulaEscaping` at `.none` by default for backwards compatibility. Set it to `.owasp` or `.owaspAllowNumbers` when exporting untrusted data to spreadsheet applications to reduce the risk of formula injection.
 
 See [SECURITY.md](SECURITY.md) for the threat model.
 

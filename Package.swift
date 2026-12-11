@@ -21,6 +21,6 @@ let package = Package(
             name: "SheetSwift",
             linkerSettings: [.linkedLibrary("z"), .linkedLibrary("xml2")]
         ),
-        .testTarget(name: "SheetSwiftTests", dependencies: ["SheetSwift"]),
+        .testTarget(name: "SheetSwiftTests", dependencies: ["SheetSwift"], resources: [.copy("Fixtures")]),
     ]
 )

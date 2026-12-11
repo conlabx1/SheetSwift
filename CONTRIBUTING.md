@@ -4,13 +4,17 @@ Thanks for helping improve SheetSwift.
 
 ## Before you open a pull request
 
-Run all three checks locally. CI runs the same commands.
+Run these checks locally. CI runs the same commands.
 
 ```sh
 swift test
+swift test --sanitize=thread
 swift build -Xswiftc -strict-concurrency=complete
 xcrun swift format lint --recursive --configuration .swift-format Sources Tests
 ```
+
+The fuzz tests use fixed seeds and run 1,000 iterations per test by default.
+Set `SHEETSWIFT_FUZZ_ITERATIONS` to a positive integer to change the count.
 
 ## Guidelines
 

@@ -46,6 +46,9 @@ public enum CSVLineEnding: Equatable, Sendable {
 }
 
 /// Protection against spreadsheet formula injection when writing.
+///
+/// The default ``none`` preserves exact round trips and backwards compatibility. Use ``owasp`` or
+/// ``owaspAllowNumbers`` when exporting untrusted data to spreadsheet applications.
 public enum CSVFormulaEscaping: Equatable, Sendable {
     /// Writes values unchanged.
     case none
@@ -75,9 +78,14 @@ public struct CSVWriteOptions: Equatable, Sendable {
     public var cp949Mode: CP949EncodingMode
     public var delimiter: CSVDelimiter
     public var lineEnding: CSVLineEnding
+    /// Defaults to `.none` for backwards compatibility and exact round trips.
+    /// Use `.owasp` or `.owaspAllowNumbers` for untrusted data destined for spreadsheet applications.
     public var formulaEscaping: CSVFormulaEscaping
 
     /// Creates write options.
+    ///
+    /// - Parameter formulaEscaping: Defaults to `.none` for backwards compatibility and exact round trips.
+    ///   Use `.owasp` or `.owaspAllowNumbers` when exporting untrusted data to spreadsheet applications.
     public init(
         encoding: CSVEncoding = .utf8,
         cp949Mode: CP949EncodingMode = .strict,

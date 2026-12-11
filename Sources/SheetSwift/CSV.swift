@@ -34,13 +34,25 @@ public enum CSV: Sendable {
     }
 
     /// Streams a CSV file row by row. Return `false` from `body` to stop early.
-    public static func forEachRow(in url: URL, options: CSVReadOptions = .init(), _ body: ([String]) throws -> Bool) throws {
-        let handle = try FileHandle(forReadingFrom: url)
+    public static func forEachRow(in url: URL, options: CSVReadOptions = .init(), _ body: ([String]) throws -> Bool)
+        throws
+    {
+        let handle: FileHandle
+        do {
+            handle = try FileHandle(forReadingFrom: url)
+        } catch {
+            throw SheetError.fileIOFailed(error.localizedDescription)
+        }
         defer { try? handle.close() }
         var reader = try RowReader(options)
         var total = 0
         while true {
-            let chunk = try handle.read(upToCount: 65_536) ?? Data()
+            let chunk: Data
+            do {
+                chunk = try handle.read(upToCount: 65_536) ?? Data()
+            } catch {
+                throw SheetError.fileIOFailed(error.localizedDescription)
+            }
             total += chunk.count
             try checkSize(total, options.limits)
             let isFinal = chunk.isEmpty
@@ -139,7 +151,8 @@ private func delimiterScalar(_ delimiter: CSVDelimiter) throws -> Unicode.Scalar
 // MARK: - Writing
 
 private func encodeRow(_ fields: [String], _ options: CSVWriteOptions, _ delimiter: Unicode.Scalar) throws -> Data {
-    let body = fields == [""]
+    let body =
+        fields == [""]
         ? "\"\""
         : fields.map { quoteIfNeeded(neutralizeFormula($0, options.formulaEscaping), delimiter) }
             .joined(separator: String(delimiter))
@@ -174,9 +187,10 @@ private func neutralizeFormula(_ value: String, _ mode: CSVFormulaEscaping) -> S
 
 private func isPlainDecimal(_ scalars: Substring.UnicodeScalarView) -> Bool {
     let parts = scalars.split(separator: ".", omittingEmptySubsequences: false)
-    return parts.count <= 2 && parts.allSatisfy { part in
-        !part.isEmpty && part.allSatisfy { ("0"..."9").contains($0) }
-    }
+    return parts.count <= 2
+        && parts.allSatisfy { part in
+            !part.isEmpty && part.allSatisfy { ("0"..."9").contains($0) }
+        }
 }
 
 private func cp949Bytes(_ text: String, _ mode: CP949EncodingMode) throws -> Data {
@@ -197,7 +211,8 @@ private func cp949Bytes(_ text: String, _ mode: CP949EncodingMode) throws -> Dat
         let single = String(scalar) as CFString
         let scalarLength = CFStringGetLength(single)
         var count: CFIndex = 0
-        if CFStringGetBytes(single, CFRange(location: 0, length: scalarLength), cp949CFEncoding, 0, false, nil, 0, &count)
+        if CFStringGetBytes(
+            single, CFRange(location: 0, length: scalarLength), cp949CFEncoding, 0, false, nil, 0, &count)
             == scalarLength
         {
             var chunk = [UInt8](repeating: 0, count: count)
