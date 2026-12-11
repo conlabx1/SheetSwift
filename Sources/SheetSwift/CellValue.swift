@@ -68,8 +68,8 @@ extension CellValue {
         epoch == .epoch1900 ? epoch1900Base : epoch1904Base
     }
 
-    static func fromExcelSerial(_ serial: Double, epoch: XLSXDateEpoch) -> CellValue {
-        if serial >= 0 && serial < 1 {
+    static func fromExcelSerial(_ serial: Double, epoch: XLSXDateEpoch, hasCalendarDate: Bool = false) -> CellValue {
+        if serial >= 0 && serial < 1 && !(epoch == .epoch1904 && hasCalendarDate) {
             let ms = (serial * 86_400_000).rounded()
             if ms < 86_400_000 {
                 return .time(ms / 1000)
